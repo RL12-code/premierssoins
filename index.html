@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulateur de Premiers Soins</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Animations personnalisées similaires à Tailwind animate-in */
+    @keyframes slideInFromBottom {
+      from { transform: translateY(1rem); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-fade-in-up {
+      animation: slideInFromBottom 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+
+  <div id="app" class="flex flex-col items-center justify-center p-4 min-h-screen">
+    
+    <!-- BARRE DE NAVIGATION (Cachée sur le menu) -->
+    <div id="navbar" class="hidden w-full max-w-3xl bg-white shadow-sm p-4 flex flex-wrap justify-between items-center mb-6 rounded-2xl gap-4">
+      <button onclick="resetGame()" class="flex items-center gap-2 text-slate-600 hover:text-blue-600 font-bold transition-colors">
+        <i data-lucide="home" class="w-5 h-5"></i> Accueil
+      </button>
+      <div class="flex flex-wrap gap-2 sm:gap-4">
+        <button id="nav-symptoms" onclick="generateQuestions('symptoms')" class="flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <i data-lucide="activity" class="w-4 h-4"></i> Mode Symptômes
+        </button>
+        <button id="nav-treatments" onclick="generateQuestions('treatments')" class="flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i> Mode Traitements
+        </button>
+      </div>
+    </div>
+
+    <!-- VUE 1 : MENU PRINCIPAL -->
+    <div id="menu-view" class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-8 text-center space-y-8">
+      <div class="flex justify-center mb-4">
+        <div class="bg-red-100 p-4 rounded-full">
+          <i data-lucide="heart-pulse" class="w-16 h-16 text-red-600"></i>
+        </div>
+      </div>
+      <div>
+        <h1 class="text-3xl font-extrabold text-slate-800 mb-2">Simulateur de Premiers Soins</h1>
+        <p class="text-slate-600 text-lg">Testez vos connaissances sur la reconnaissance des urgences et l'application des bons traitements.</p>
+      </div>
+      
+      <div class="grid md:grid-cols-2 gap-4 mt-8">
+        <button onclick="generateQuestions('symptoms')" class="group relative bg-white border-2 border-blue-200 hover:border-blue-500 rounded-xl p-6 transition-all hover:shadow-md text-left flex flex-col items-center text-center">
+          <i data-lucide="activity" class="w-10 h-10 text-blue-500 mb-4 group-hover:scale-110 transition-transform"></i>
+          <h2 class="text-xl font-bold text-slate-800 mb-2">Reconnaître l'Urgence</h2>
+          <p class="text-sm text-slate-500">Lisez les signes et symptômes pour identifier le problème médical.</p>
+        </button>
+
+        <button onclick="generateQuestions('treatments')" class="group relative bg-white border-2 border-emerald-200 hover:border-emerald-500 rounded-xl p-6 transition-all hover:shadow-md text-left flex flex-col items-center text-center">
+          <i data-lucide="shield-alert" class="w-10 h-10 text-emerald-500 mb-4 group-hover:scale-110 transition-transform"></i>
+          <h2 class="text-xl font-bold text-slate-800 mb-2">Appliquer le Traitement</h2>
+          <p class="text-sm text-slate-500">Face à une urgence donnée, choisissez la meilleure action à entreprendre.</p>
+        </button>
+      </div>
+    </div>
+
+    <!-- VUE 2 : EN JEU -->
+    <div id="playing-view" class="hidden max-w-3xl w-full">
+      <!-- Header & Progress -->
+      <div class="flex items-center justify-between mb-6 px-2">
+        <div class="flex items-center gap-2 text-slate-500 font-medium">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>
+          <span id="progress-text">Cas 1 sur 14</span>
+        </div>
+        <div class="text-slate-500 font-medium text-sm">
+          Score: <span id="score-text" class="text-slate-800 font-bold">0</span>
+        </div>
+      </div>
+      
+      <div class="w-full bg-slate-200 rounded-full h-2.5 mb-8">
+        <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <div class="p-8 sm:p-10 bg-slate-800 text-white">
+          <h2 id="question-text" class="text-2xl sm:text-3xl font-semibold leading-snug">
+            <!-- Question text will be injected here -->
+          </h2>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <div id="options-container" class="grid grid-cols-1 gap-4">
+            <!-- Options will be injected here -->
+          </div>
+
+          <!-- Feedback & Next Button -->
+          <div id="feedback-container" class="hidden mt-8 animate-fade-in-up">
+            <!-- Feedback will be injected here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VUE 3 : RÉSULTATS -->
+    <div id="result-view" class="hidden bg-white rounded-2xl shadow-xl w-full max-w-lg mx-auto p-8 text-center space-y-6">
+      <i data-lucide="thermometer" class="w-20 h-20 mx-auto text-blue-500"></i>
+      <h2 class="text-3xl font-bold text-slate-800">Bilan de l'intervention</h2>
+      
+      <div class="py-6">
+        <div class="text-6xl font-black text-slate-800 mb-2">
+          <span id="final-score">0</span> <span class="text-3xl text-slate-400">/ <span id="final-total">14</span></span>
+        </div>
+        <p id="final-message" class="text-xl font-medium text-slate-600">Continuez à pratiquer !</p>
+      </div>
+
+      <button onclick="resetGame()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors">
+        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+        Retourner au menu principal
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    // --- DONNÉES EXTRAITES DU PDF ---
+    const firstAidData = [
+      { id: 'asthme', name: 'Asthme', symptoms: ['Difficulté à respirer', 'Angoisse', 'Respiration sifflante'], treatments: ['Position confortable (pencher légèrement vers l\'avant, bras en appui)', 'Médicaments (ex: pompe)', 'Relâcher les vêtements serrés au cou/poitrine'] },
+      { id: 'hyperventilation', name: 'Hyperventilation', symptoms: ['Respiration rapide, halètement, suffocation', 'Engourdissement (mains, pieds, autour de la bouche)', 'Étourdissement, faiblesse, confusion'], treatments: ['Réconforter et tenter de calmer la victime', 'Inviter à prendre de grandes respirations'] },
+      { id: 'anaphylaxie', name: 'Anaphylaxie (Allergie sévère)', symptoms: ['Difficulté à respirer et essoufflement', 'Atteinte de 2 systèmes (ex: mal de ventre + plaque rouge)', 'Visage rouge, transpiration'], treatments: ['Aider ou auto-administrer l\'Épipen', 'Demander de l\'aide ou appeler le 911 rapidement'] },
+      { id: 'cardiaque', name: 'Problèmes cardiaques', symptoms: ['Douleur ou serrement à la poitrine ou à l\'épaule', 'Douleur dans les bras, le cou, le dos ou la mâchoire', 'Pouls faible et rapide, angoisse'], treatments: ['Position semi-assise et desserrer les vêtements', 'Acide acétylsalicylique (AAS/Aspirin) si pas de contre-indication (Pas de Tylenol/Advil)', 'Aider à prendre ses médicaments prescrits (ex: nitro)'] },
+      { id: 'avc', name: 'AVC (Accident Vasculaire Cérébral)', symptoms: ['Visage affaissé (V)', 'Incapacité à lever le bras (I)', 'Troubles de la parole (T)'], treatments: ['Appeler le 911 (Extrême urgence - E)', 'Ouverture des voies respiratoires et ré-évaluation', 'Position confortable (semi-assise ou PLS)'] },
+      { id: 'hemorragie', name: 'Hémorragie / Saignement', symptoms: ['Écoulement de sang', 'Douleur et angoisse', 'État de choc (si majeure)'], treatments: ['Pression directe rapide et forte', 'Repos du membre blessé', 'Nez: Pincer sous le cartilage + pencher légèrement vers l\'avant'] },
+      { id: 'fracture', name: 'Fractures / Dislocation', symptoms: ['Douleur, enflure, décoloration', 'Déformation visible', 'Bruit de craquement entendu lors de l\'incident'], treatments: ['Immobilisation', 'Glace (ne pas placer directement sur la peau)', 'Repos de la partie blessée'] },
+      { id: 'intox_ingestion', name: 'Empoisonnement (Ingestion)', symptoms: ['Nausée, crampes abdominales, vomissement', 'Bouche: cyanose des lèvres, brûlures, haleine odorante'], treatments: ['Appeler le Centre anti-poison (1 800 463 5060)', 'Ne pas tenter de faire vomir la victime', 'Essuyer le poison sur le visage et recueillir les infos'] },
+      { id: 'intox_inhalation', name: 'Intoxication (Inhalation)', symptoms: ['Respiration difficile et toux', 'Changement de comportement, hallucinations, nervosité'], treatments: ['Éloigner la victime de la source du poison', 'Se protéger (masque) et ne pas se mettre en danger', 'Protéger la victime si convulsions'] },
+      { id: 'tcc', name: 'Choc à la tête (TCC, commotion)', symptoms: ['Niveau de conscience altéré, pupilles inégales', 'Douleur à la tête, nausée, vomissement', 'Écoulement des yeux, oreilles ou nez (si grave)'], treatments: ['Immobiliser si on soupçonne une blessure au cou', 'Pas de pression si on soupçonne une fracture du crâne', 'Position confortable et monitorage des signes vitaux'] },
+      { id: 'epuisement_chaleur', name: 'Épuisement dû à la chaleur', symptoms: ['Transpiration, la victime a chaud', 'Nausée, maux de tête, étourdissement', 'Pouls faible et rapide, respiration superficielle'], treatments: ['Amener dans un endroit frais et ombragé', 'Refroidir graduellement', 'Donner de l\'eau fraîche ou des électrolytes si alerte'] },
+      { id: 'coup_chaleur', name: 'Coup de chaleur', symptoms: ['La température du corps monte très rapidement', 'Vomissement, convulsions', 'Perte de conscience'], treatments: ['Appeler le 911 immédiatement', 'Refroidir rapidement la victime (eau froide, glace)', 'Ne pas faire boire si la victime est inconsciente'] },
+      { id: 'hypothermie', name: 'Hypothermie', symptoms: ['Frissons, sensation de froid', 'Tremblements incontrôlables ou arrêt des tremblements', 'Manque de coordination, difficulté à articuler, semble ivre', 'Confusion, perte de mémoire'], treatments: ['Endroit sec et à l\'abri du froid', 'Traiter avec douceur, pas de mouvements brusques, ne pas frotter', 'Sécher et réchauffer graduellement (couvertures, boissons tièdes sans alcool)'] },
+      { id: 'convulsions', name: 'Convulsions', symptoms: ['Spasmes musculaires (bras/jambes)', 'Serrement ou grincement de dents', 'Respiration bruyante, salivation extrême', 'Perte de contrôle de la vessie ou des intestins'], treatments: ['Enlever les objets autour pour éviter les blessures', 'Ne placer RIEN entre les dents de la victime', 'Ne pas restreindre les mouvements'] }
+    ];
+
+    // --- VARIABLES D'ÉTAT ---
+    let gameState = 'menu';
+    let mode = '';
+    let questions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedAnswer = null;
+
+    // --- UTILITAIRES ---
+    const shuffleArray = (array) => [...array].sort(() => Math.random() - 0.5);
+
+    // Initialisation des icônes au chargement
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+
+    // --- GESTION DES VUES ---
+    function updateNavbar() {
+      const navSymptoms = document.getElementById('nav-symptoms');
+      const navTreatments = document.getElementById('nav-treatments');
+      
+      if (mode === 'symptoms' && gameState === 'playing') {
+        navSymptoms.className = "flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-blue-100 text-blue-700";
+        navTreatments.className = "flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+      } else if (mode === 'treatments' && gameState === 'playing') {
+        navSymptoms.className = "flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+        navTreatments.className = "flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-emerald-100 text-emerald-700";
+      } else {
+        navSymptoms.className = "flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+        navTreatments.className = "flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+      }
+    }
+
+    function setView(view) {
+      gameState = view;
+      document.getElementById('menu-view').classList.add('hidden');
+      document.getElementById('playing-view').classList.add('hidden');
+      document.getElementById('result-view').classList.add('hidden');
+      
+      document.getElementById(`${view}-view`).classList.remove('hidden');
+
+      if (view === 'menu') {
+        document.getElementById('navbar').classList.add('hidden');
+      } else {
+        document.getElementById('navbar').classList.remove('hidden');
+      }
+      
+      updateNavbar();
+      lucide.createIcons();
+    }
+
+    // --- LOGIQUE DU JEU ---
+    function generateQuestions(selectedMode) {
+      mode = selectedMode;
+      const shuffledData = shuffleArray(firstAidData);
+      
+      questions = shuffledData.map(item => {
+        let questionText = '';
+        let correctAnswer = '';
+        let wrongAnswers = [];
+        
+        const wrongItemsPool = shuffleArray(firstAidData.filter(i => i.id !== item.id)).slice(0, 3);
+
+        if (selectedMode === 'symptoms') {
+          questionText = `Un patient présente ces symptômes : ${item.symptoms.join(', ')}. De quelle urgence s'agit-il ?`;
+          correctAnswer = item.name;
+          wrongAnswers = wrongItemsPool.map(i => i.name);
+        } else {
+          questionText = `Une personne est victime de : ${item.name}. Quel est le traitement ou l'action approprié(e) ?`;
+          correctAnswer = item.treatments[0]; 
+          wrongAnswers = wrongItemsPool.map(i => i.treatments[0]);
+        }
+
+        return {
+          id: item.id,
+          question: questionText,
+          options: shuffleArray([correctAnswer, ...wrongAnswers]),
+          correctAnswer: correctAnswer,
+          explanation: selectedMode === 'symptoms' 
+            ? `Traitement recommandé : ${item.treatments.join(' • ')}`
+            : `Autres symptômes liés : ${item.symptoms.join(' • ')}`
+        };
+      });
+
+      currentQuestionIndex = 0;
+      score = 0;
+      renderQuestion();
+      setView('playing');
+    }
+
+    function renderQuestion() {
+      selectedAnswer = null;
+      const question = questions[currentQuestionIndex];
+      
+      // Update UI Progress
+      document.getElementById('progress-text').innerText = `Cas ${currentQuestionIndex + 1} sur ${questions.length}`;
+      document.getElementById('score-text').innerText = score;
+      document.getElementById('progress-bar').style.width = `${(currentQuestionIndex / questions.length) * 100}%`;
+      
+      // Update Question
+      document.getElementById('question-text').innerText = question.question;
+      
+      // Update Options
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+      
+      question.options.forEach((option, idx) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-5 rounded-xl border-2 font-medium transition-all duration-200 flex items-center justify-between border-slate-200 text-slate-700 hover:border-blue-500 hover:bg-blue-50";
+        btn.innerHTML = `<span class="text-lg">${option}</span>`;
+        btn.onclick = () => handleAnswer(option, btn);
+        optionsContainer.appendChild(btn);
+      });
+
+      // Hide Feedback
+      document.getElementById('feedback-container').classList.add('hidden');
+      document.getElementById('feedback-container').innerHTML = '';
+    }
+
+    function handleAnswer(answer, clickedBtn) {
+      if (selectedAnswer !== null) return; // Prevent multi-clicks
+      
+      selectedAnswer = answer;
+      const question = questions[currentQuestionIndex];
+      const isCorrect = answer === question.correctAnswer;
+      
+      if (isCorrect) {
+        score++;
+        document.getElementById('score-text').innerText = score;
+      }
+
+      // Styliser tous les boutons après réponse
+      const allButtons = document.getElementById('options-container').querySelectorAll('button');
+      allButtons.forEach(btn => {
+        btn.onclick = null; // Désactiver les clics
+        const optionText = btn.querySelector('span').innerText;
+        
+        if (optionText === question.correctAnswer) {
+          btn.className = "w-full text-left p-5 rounded-xl border-2 font-medium transition-all duration-200 flex items-center justify-between border-green-500 bg-green-50 text-green-800";
+          btn.innerHTML += `<i data-lucide="check-circle-2" class="w-6 h-6 text-green-500 flex-shrink-0 ml-4"></i>`;
+        } else if (optionText === answer && !isCorrect) {
+          btn.className = "w-full text-left p-5 rounded-xl border-2 font-medium transition-all duration-200 flex items-center justify-between border-red-500 bg-red-50 text-red-800";
+          btn.innerHTML += `<i data-lucide="x-circle" class="w-6 h-6 text-red-500 flex-shrink-0 ml-4"></i>`;
+        } else {
+          btn.className = "w-full text-left p-5 rounded-xl border-2 font-medium transition-all duration-200 flex items-center justify-between border-slate-200 text-slate-400 opacity-50";
+        }
+      });
+
+      // Afficher le feedback
+      const feedbackContainer = document.getElementById('feedback-container');
+      feedbackContainer.classList.remove('hidden');
+      
+      const isLastQuestion = currentQuestionIndex + 1 === questions.length;
+      
+      feedbackContainer.innerHTML = `
+        <div class="p-5 rounded-xl mb-6 flex gap-4 ${isCorrect ? 'bg-green-100 text-green-900' : 'bg-red-100 text-red-900'}">
+          <i data-lucide="${isCorrect ? 'check-circle-2' : 'x-circle'}" class="w-6 h-6 flex-shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-bold mb-1 text-lg">${isCorrect ? "Bonne réponse !" : "Oups ! La bonne réponse était :"}</p>
+            ${!isCorrect ? `<p class="font-medium mb-3">${question.correctAnswer}</p>` : ''}
+            <p class="text-sm opacity-90 border-t border-current pt-3 mt-3">
+              <strong>À retenir :</strong> ${question.explanation}
+            </p>
+          </div>
+        </div>
+        <button onclick="nextQuestion()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors">
+          ${isLastQuestion ? "Voir les résultats" : "Cas suivant"}
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+      `;
+
+      lucide.createIcons();
+    }
+
+    function nextQuestion() {
+      if (currentQuestionIndex + 1 < questions.length) {
+        currentQuestionIndex++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      const percentage = Math.round((score / questions.length) * 100);
+      let message = "Continuez à pratiquer !";
+      if (percentage >= 80) message = "Excellent travail, secouriste !";
+      else if (percentage >= 50) message = "Bonne base, mais une petite révision s'impose.";
+
+      document.getElementById('final-score').innerText = score;
+      document.getElementById('final-total').innerText = questions.length;
+      document.getElementById('final-message').innerText = message;
+      
+      setView('result');
+    }
+
+    function resetGame() {
+      setView('menu');
+    }
+
+  </script>
+</body>
+</html>
